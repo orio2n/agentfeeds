@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+    <channel>
+        <title>BBC News</title>
+        <description>BBC News - Technology</description>
+        <link>https://www.bbc.co.uk/news/technology</link>
+        <image>
+            <url>https://news.bbcimg.co.uk/nol/shared/img/bbc_news_120x60.gif</url>
+            <title>BBC News</title>
+            <link>https://www.bbc.co.uk/news/technology</link>
+        </image>
+        <generator>RSS for Node</generator>
+        <lastBuildDate>Fri, 04 Dec 2026 14:29:19 GMT</lastBuildDate>
+        <atom:link href="https://feeds.bbci.co.uk/news/technology/rss.xml" rel="self" type="application/rss+xml"/>
+        <copyright>Copyright: (C) British Broadcasting Corporation, see https://www.bbc.co.uk/usingthebbc/terms-of-use/#15metadataandrssfeeds for terms and conditions of reuse.</copyright>
+        <language>en-gb</language>
+        <ttl>15</ttl>
+        <item>
+            <title>Tech giants agree to 10 rules for AI development after meeting with the King</title>
+            <description>The Dumfries House Principles focus on responsibility and human-centred AI after meeting with tech leaders.</description>
+            <link>https://www.bbc.co.uk/news/articles/cq4gnw481y3mo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cq4gnw481y3mo#0</guid>
+            <pubDate>Fri, 04 Dec 2026 13:17:20 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/913d/live/3e403c40-efcc-11f1-99a1-253766e7ad8b.jpg"/>
+        </item>
+        <item>
+            <title>Jensen Huang says AI chips were smuggled into China in bruising Senate hearing</title>
+            <description>The Nvidia boss faced an intense grilling from US lawmakers over AI chip smuggling,  his affair with an alleged Chinese spy and national security concerns.</description>
+            <link>https://www.bbc.co.uk/news/articles/cmrrgn7k29wdo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cmrrgn7k29wdo#0</guid>
+            <pubDate>Fri, 04 Dec 2026 12:41:08 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/51aa/live/76e34c10-efb6-11f1-a094-5fdc692f3e33.jpg"/>
+        </item>
+        <item>
+            <title>Game companies told to do more to protect children from loot boxes</title>
+            <description>The government says agreements with game companies are not working, but stops short of legislation.</description>
+            <link>https://www.bbc.co.uk/news/articles/cq98xjre6jeno?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cq98xjre6jeno#0</guid>
+            <pubDate>Fri, 04 Dec 2026 10:31:29 GMT</pubDate>
+            <media:thumbnail width="240" height="134" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/fe1d/live/7b10b630-efc3-11f1-a716-1bf9cf1a0445.jpg"/>
+        </item>
+        </channel>
+</rss>
