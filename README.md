@@ -1,12 +1,12 @@
 # agentfeeds
 
-**Your own tech news feed, inside your agent.** Type `/news` in Claude Code and get a short digest from
-Hacker News, GitHub trending, arXiv, 43 tech outlets and engineering blogs, with every link.
+An [MCP](https://modelcontextprotocol.io) server that gives AI agents access to tech news: Hacker News,
+GitHub trending, arXiv and 43 curated outlets and engineering blogs. In Claude Code, the `/news` command
+turns these sources into a short digest with links.
+
+It runs locally and works with any MCP client.
 
 ![agentfeeds demo: /news then /news cybersecurity in Claude Code](assets/demo.gif)
-
-agentfeeds is an [MCP](https://modelcontextprotocol.io) server, so it works with any MCP client, not only
-Claude Code. It runs locally: there is nothing to host.
 
 ## Install
 
