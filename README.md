@@ -81,6 +81,10 @@ claude mcp add agentfeeds -- uv --directory "$PWD" run server.py
 Every source returns the same `Item` schema (`source, title, url, published, author, summary, score,
 comments_url`), so an agent can merge, deduplicate and rank across sources.
 
+Over MCP, results are sent as compact text, one line per item with summaries cut to 200 characters,
+instead of JSON: about 4x fewer tokens for the same facts. A `/news` digest costs about 20k tokens of
+context.
+
 ## As a library
 
 ```python
