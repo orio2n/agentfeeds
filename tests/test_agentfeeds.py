@@ -70,3 +70,31 @@ def test_live_opt_out_is_refused():
 
 def test_source_names_are_unique_across_categories():
     assert len(af.FEEDS) == sum(len(g) for g in af.SOURCES.values())
+
+
+def test_clean_url_drops_tracking_only():
+    url = "https://x.com/a?id=7&utm_source=rss&at_medium=RSS&traffic_source=rss"
+    assert af._clean_url(url) == "https://x.com/a?id=7"
+
+
+def test_mcp_text_format():
+    import server
+    long = "word " * 200
+    text = server.as_text([
+        af.Item(source="s", title="Ask", url="https://h/1", comments_url="https://h/1", summary=long),
+        af.Item(source="s", title="Ars", url="https://a/x", comments_url="https://a/x#comments"),
+        af.Item(source="s", title="HN", url="https://e/y", comments_url="https://h/2", score=5),
+    ])
+    assert "discuss" not in text.split("\n")[1] and "discuss" not in text.split("\n")[3]
+    assert "score 5 | discuss https://h/2" in text
+    assert max(len(line) for line in text.splitlines()) < 260  # summary shortened
+    assert server.as_text([]) == "no items"
+    article = server.as_text(af.Article(url="u", title="t", author=None, published=None, site="s", text="x" * 20_000))
+    assert article.endswith("[truncated]") and len(article) < 12_100
+
+
+def test_news_skill_lists_exactly_the_curated_feeds():
+    skill = (Path(__file__).parent.parent / "skills/news/SKILL.md").read_text()
+    block = skill.split("Feeds by category:\n```\n")[1].split("```")[0]
+    listed = {n.strip() for line in block.splitlines() for n in line.split(":", 1)[1].split(",")}
+    assert listed == set(af.FEEDS)

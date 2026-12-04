@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Literal
 from urllib.error import HTTPError
-from urllib.parse import quote, urlencode, urlsplit, urljoin
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit, urljoin
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
@@ -144,6 +144,14 @@ def _date(struct) -> datetime | None:
     return datetime(*struct[:6], tzinfo=timezone.utc) if struct else None
 
 
+def _clean_url(url: str) -> str:
+    """Drop feed tracking parameters (utm_*, at_*, traffic_source): same page, shorter link."""
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+             if not k.startswith(("utm_", "at_")) and k != "traffic_source"]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def parse_feed(data: bytes, source: str) -> list[Item]:
     feed = feedparser.parse(data)
     if feed.bozo and not feed.entries:
@@ -152,7 +160,7 @@ def parse_feed(data: bytes, source: str) -> list[Item]:
         Item(
             source=source,
             title=e.get("title", "").strip(),
-            url=e.get("link", ""),
+            url=_clean_url(e.get("link", "")),
             published=_date(e.get("published_parsed") or e.get("updated_parsed")),
             author=e.get("author"),
             summary=lxml.html.fromstring(e.summary).text_content().strip() if e.get("summary") else None,
@@ -199,19 +207,18 @@ def parse_hn(data: bytes) -> list[Item]:
 
 # ---------- the 5 extractors (+ source listing) ----------
 
-def list_sources() -> dict[str, dict[str, str]]:
-    """Named English feeds usable with `rss`, by category: news, engineering, personal-blogs, ai, security,
-    languages-and-tools."""
-    return SOURCES
+def list_sources() -> dict[str, list[str]]:
+    """Names of the curated English feeds usable with `rss`, by category."""
+    return {category: list(feeds) for category, feeds in SOURCES.items()}
 
 
-def rss(source: str, limit: int = 20) -> list[Item]:
+def rss(source: str, limit: int = 10) -> list[Item]:
     """Latest items of a news feed or blog. `source` is a name from list_sources or any RSS/Atom URL."""
     url = FEEDS.get(source, source)
     return parse_feed(fetch(url), source)[:limit]
 
 
-def hackernews(feed: Literal["front_page", "newest"] = "front_page", query: str = "", limit: int = 20) -> list[Item]:
+def hackernews(feed: Literal["front_page", "newest"] = "front_page", query: str = "", limit: int = 10) -> list[Item]:
     """Hacker News stories: the current front page or the newest stories, optionally filtered by a search query."""
     endpoint = "search" if feed == "front_page" else "search_by_date"
     tags = "front_page" if feed == "front_page" else "story"
@@ -225,7 +232,7 @@ def github_trending(language: str = "", since: Literal["daily", "weekly", "month
     return parse_trending(fetch(f"https://github.com{path}?since={since}"))
 
 
-def arxiv(query: str = "cat:cs.AI", limit: int = 20) -> list[Item]:
+def arxiv(query: str = "cat:cs.AI", limit: int = 10) -> list[Item]:
     """Newest arXiv papers. `query` uses arXiv syntax: 'cat:cs.CL', 'all:agents', 'ti:transformer AND cat:cs.LG'."""
     qs = urlencode({"search_query": query, "sortBy": "submittedDate", "sortOrder": "descending",
                     "max_results": max(1, min(limit, 100))})
