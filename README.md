@@ -20,7 +20,7 @@ Under the hood, agentfeeds is a small Python library of typed news extractors, e
 **Claude Code plugin** (MCP server + `/news`). Requires [uv](https://docs.astral.sh/uv/):
 
 ```
-/plugin install agentfeeds --marketplace <owner>/agent-feeds
+/plugin install agentfeeds --marketplace orio2n/agentfeeds
 ```
 
 Then:
@@ -37,7 +37,7 @@ Ask a follow-up ("summarise the second one") and the agent fetches the full arti
 For Claude Code without the plugin:
 
 ```bash
-git clone https://github.com/<owner>/agent-feeds && cd agent-feeds && uv sync
+git clone https://github.com/orio2n/agentfeeds && cd agentfeeds && uv sync
 claude mcp add agentfeeds -- uv --directory "$PWD" run server.py
 ```
 
