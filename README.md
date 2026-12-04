@@ -3,6 +3,8 @@
 **Your own tech news feed, inside your agent.** Type `/news` in Claude Code and get a short digest from
 Hacker News, GitHub trending, arXiv, 43 tech outlets and engineering blogs, with every link.
 
+![agentfeeds demo: /news then /news cybersecurity in Claude Code](assets/demo.gif)
+
 ```
 > /news rust
 
