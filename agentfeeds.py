@@ -37,20 +37,67 @@ class Article(BaseModel):
     text: str
 
 
-# Curated English news feeds. Excluded on purpose: Guardian (bot challenge), Lobsters (robots + ai-input=no),
-# Reddit (404), The Register (default-deny robots, licence required).
+# Curated English feeds, by category. Excluded on purpose: Guardian (bot challenge), Lobsters (robots +
+# ai-input=no), Reddit (404), The Register (default-deny robots, licence required), Changelog (robots),
+# VentureBeat (429 to bots).
 SOURCES = {
-    "bbc-tech": "https://feeds.bbci.co.uk/news/technology/rss.xml",
-    "bbc-world": "https://feeds.bbci.co.uk/news/world/rss.xml",
-    "npr-tech": "https://feeds.npr.org/1019/rss.xml",
-    "nyt-tech": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
-    "ars-technica": "https://feeds.arstechnica.com/arstechnica/index",
-    "the-verge": "https://www.theverge.com/rss/index.xml",
-    "wired": "https://www.wired.com/feed/rss",
-    "techcrunch": "https://techcrunch.com/feed/",
-    "mit-tech-review": "https://www.technologyreview.com/feed/",
-    "al-jazeera": "https://www.aljazeera.com/xml/rss/all.xml",
+    "news": {
+        "bbc-tech": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "bbc-world": "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "npr-tech": "https://feeds.npr.org/1019/rss.xml",
+        "nyt-tech": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+        "ars-technica": "https://feeds.arstechnica.com/arstechnica/index",
+        "the-verge": "https://www.theverge.com/rss/index.xml",
+        "wired": "https://www.wired.com/feed/rss",
+        "techcrunch": "https://techcrunch.com/feed/",
+        "engadget": "https://www.engadget.com/rss.xml",
+        "mit-tech-review": "https://www.technologyreview.com/feed/",
+        "404-media": "https://www.404media.co/rss/",
+        "rest-of-world": "https://restofworld.org/feed/latest/",
+        "al-jazeera": "https://www.aljazeera.com/xml/rss/all.xml",
+    },
+    "engineering": {
+        "infoq": "https://feed.infoq.com/",
+        "the-new-stack": "https://thenewstack.io/feed/",
+        "lwn": "https://lwn.net/headlines/rss",
+        "pragmatic-engineer": "https://newsletter.pragmaticengineer.com/feed",
+        "stack-overflow-blog": "https://stackoverflow.blog/feed/",
+        "github-blog": "https://github.blog/feed/",
+        "cloudflare-blog": "https://blog.cloudflare.com/rss/",
+        "stripe-blog": "https://stripe.com/blog/feed.rss",
+        "netflix-tech": "https://netflixtechblog.com/feed",
+    },
+    "personal-blogs": {
+        "simon-willison": "https://simonwillison.net/atom/everything/",
+        "julia-evans": "https://jvns.ca/atom.xml",
+        "martin-fowler": "https://martinfowler.com/feed.atom",
+        "dan-luu": "https://danluu.com/atom.xml",
+        "overreacted": "https://overreacted.io/rss.xml",
+    },
+    "ai": {
+        "hugging-face-blog": "https://huggingface.co/blog/feed.xml",
+        "openai-news": "https://openai.com/news/rss.xml",
+        "google-ai-blog": "https://blog.google/technology/ai/rss/",
+        "import-ai": "https://importai.substack.com/feed",
+    },
+    "security": {
+        "krebs-on-security": "https://krebsonsecurity.com/feed/",
+        "schneier": "https://www.schneier.com/feed/atom/",
+        "bleeping-computer": "https://www.bleepingcomputer.com/feed/",
+        "the-hacker-news": "https://feeds.feedburner.com/TheHackersNews",
+    },
+    "languages-and-tools": {
+        "rust-blog": "https://blog.rust-lang.org/feed.xml",
+        "this-week-in-rust": "https://this-week-in-rust.org/rss.xml",
+        "go-blog": "https://go.dev/blog/feed.atom",
+        "python-insider": "https://blog.python.org/feeds/posts/default",
+        "node-blog": "https://nodejs.org/en/feed/blog.xml",
+        "typescript-blog": "https://devblogs.microsoft.com/typescript/feed/",
+        "postgres-news": "https://www.postgresql.org/news.rss",
+        "kubernetes-blog": "https://kubernetes.io/feed.xml",
+    },
 }
+FEEDS = {name: url for group in SOURCES.values() for name, url in group.items()}
 
 
 # ---------- fetching ----------
@@ -152,14 +199,15 @@ def parse_hn(data: bytes) -> list[Item]:
 
 # ---------- the 5 extractors (+ source listing) ----------
 
-def list_sources() -> dict[str, str]:
-    """Named English news feeds usable with `rss`."""
+def list_sources() -> dict[str, dict[str, str]]:
+    """Named English feeds usable with `rss`, by category: news, engineering, personal-blogs, ai, security,
+    languages-and-tools."""
     return SOURCES
 
 
 def rss(source: str, limit: int = 20) -> list[Item]:
-    """Latest items of a news feed. `source` is a name from list_sources or any RSS/Atom URL."""
-    url = SOURCES.get(source, source)
+    """Latest items of a news feed or blog. `source` is a name from list_sources or any RSS/Atom URL."""
+    url = FEEDS.get(source, source)
     return parse_feed(fetch(url), source)[:limit]
 
 

@@ -66,3 +66,7 @@ def test_live(call):
 def test_live_opt_out_is_refused():
     with pytest.raises(PermissionError):
         af.rss("https://lobste.rs/rss")
+
+
+def test_source_names_are_unique_across_categories():
+    assert len(af.FEEDS) == sum(len(g) for g in af.SOURCES.values())
