@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agentfeeds": {
+      "command": "uv",
+      "args": ["--directory", "${CLAUDE_PLUGIN_ROOT}", "run", "--quiet", "server.py"]
+    }
+  }
+}

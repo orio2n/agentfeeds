@@ -1,0 +1,20 @@
+{
+  "name": "agentfeeds",
+  "version": "0.1.0",
+  "description": "/news in Claude Code: a digest from Hacker News, GitHub trending, arXiv and English news outlets. Typed extractors over MCP that respect robots.txt.",
+  "author": {
+    "name": "orio2n"
+  },
+  "repository": "https://github.com/orio2n/agentfeeds",
+  "homepage": "https://github.com/orio2n/agentfeeds",
+  "license": "MIT",
+  "keywords": [
+    "news",
+    "rss",
+    "hacker-news",
+    "arxiv",
+    "github-trending",
+    "mcp"
+  ],
+  "mcpServers": "./.mcp.json"
+}

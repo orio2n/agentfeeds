@@ -1,0 +1,15 @@
+{
+  "name": "agentfeeds",
+  "description": "Typed news extractors for agents, with a /news command for Claude Code.",
+  "owner": {
+    "name": "orio2n"
+  },
+  "plugins": [
+    {
+      "name": "agentfeeds",
+      "source": "./",
+      "description": "/news in Claude Code: a digest from Hacker News, GitHub trending, arXiv and English news outlets.",
+      "category": "productivity"
+    }
+  ]
+}
