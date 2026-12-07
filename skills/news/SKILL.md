@@ -1,13 +1,20 @@
 ---
 name: news
 description: Show a short digest of today's tech news (Hacker News, GitHub trending, arXiv, tech outlets and engineering blogs), optionally on one topic. Use for /news, "what's new", "today's tech news", "news about <topic>".
-argument-hint: "[topic, e.g. rust, ai, security]"
-allowed-tools: [mcp__plugin_agentfeeds_agentfeeds__list_sources, mcp__plugin_agentfeeds_agentfeeds__rss, mcp__plugin_agentfeeds_agentfeeds__hackernews, mcp__plugin_agentfeeds_agentfeeds__github_trending, mcp__plugin_agentfeeds_agentfeeds__arxiv, mcp__plugin_agentfeeds_agentfeeds__article]
+argument-hint: "[topic] | add <feed or blog url> [name] | remove <name> | sources"
+allowed-tools: [mcp__plugin_agentfeeds_agentfeeds__list_sources, mcp__plugin_agentfeeds_agentfeeds__rss, mcp__plugin_agentfeeds_agentfeeds__hackernews, mcp__plugin_agentfeeds_agentfeeds__github_trending, mcp__plugin_agentfeeds_agentfeeds__arxiv, mcp__plugin_agentfeeds_agentfeeds__article, mcp__plugin_agentfeeds_agentfeeds__add_source, mcp__plugin_agentfeeds_agentfeeds__remove_source]
 ---
 
 # /news
 
-Topic: $ARGUMENTS (empty means a general tech digest).
+Arguments: $ARGUMENTS
+
+Managing the user's own feeds (then stop, no digest):
+- `add <url> [name]`: call `add_source` (the URL can be a blog's home page; it finds the feed). Report the result.
+- `remove <name>`: call `remove_source`.
+- `sources`: call `list_sources` and show `my-sources` first, then the curated categories by name only.
+
+Anything else is a topic; empty means a general tech digest.
 
 1. Gather with a single batch of parallel agentfeeds calls (no need to call `list_sources` first):
    - `hackernews` (front_page; pass the topic as `query` when there is one; if that returns little, also try feed `newest`).
@@ -16,6 +23,7 @@ Topic: $ARGUMENTS (empty means a general tech digest).
      `ai` for AI, `languages-and-tools` for a language or tool. With no topic: 2 from `news`, 1 from
      `engineering`, 1 from `personal-blogs`.
    - `arxiv` only for AI, ML or research topics (e.g. `cat:cs.AI`, or `all:<topic>`).
+   - always `rss` with source `my-sources`: the user's own feeds, merged. Give these items priority.
    Feeds by category:
 ```
 news: bbc-tech, bbc-world, npr-tech, nyt-tech, ars-technica, the-verge, wired, techcrunch, engadget, mit-tech-review, 404-media, rest-of-world, al-jazeera

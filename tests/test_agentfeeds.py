@@ -98,3 +98,68 @@ def test_news_skill_lists_exactly_the_curated_feeds():
     block = skill.split("Feeds by category:\n```\n")[1].split("```")[0]
     listed = {n.strip() for line in block.splitlines() for n in line.split(":", 1)[1].split(",")}
     assert listed == set(af.FEEDS)
+
+
+BBC = (FIX / "bbc_tech.xml").read_bytes()
+PAGE = b'<html><head><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>'
+
+
+@pytest.fixture
+def mine(tmp_path, monkeypatch):
+    """Isolated user sources file; fetch serves the BBC fixture as the only feed."""
+    monkeypatch.setattr(af, "USER_SOURCES", tmp_path / "sources.json")
+    pages = {"https://blog.example/": PAGE, "https://blog.example/feed.xml": BBC, "https://other.example/rss": BBC}
+
+    def fake_fetch(url, documented_api=False):
+        if url not in pages:
+            raise OSError(f"{url} is down")
+        return pages[url]
+    monkeypatch.setattr(af, "fetch", fake_fetch)
+    return tmp_path / "sources.json"
+
+
+def test_add_source_discovers_feed_and_lists_it(mine):
+    assert "added my-blog: https://blog.example/feed.xml" in af.add_source("https://blog.example/", "My Blog!")
+    assert af.list_sources()[af.MINE] == ["my-blog"]
+    assert af.rss("my-blog", 2)[0].source == "my-blog"
+
+
+def test_add_source_defaults_name_to_feed_title(mine):
+    af.add_source("https://other.example/rss")
+    assert af.list_sources()[af.MINE] == ["bbc-news"]
+
+
+def test_add_source_rejects_duplicates_and_taken_names(mine):
+    af.add_source("https://other.example/rss", "x")
+    with pytest.raises(ValueError, match="already saved as 'x'"):
+        af.add_source("https://other.example/rss", "y")
+    with pytest.raises(ValueError, match="taken"):
+        af.add_source("https://blog.example/", "bbc-tech")
+
+
+def test_remove_source(mine):
+    af.add_source("https://other.example/rss", "x")
+    assert af.remove_source("x") == "removed x"
+    assert af.list_sources()[af.MINE] == []
+    with pytest.raises(ValueError, match="not one of your sources"):
+        af.remove_source("x")
+
+
+def test_corrupt_sources_file_is_never_overwritten(mine):
+    mine.write_text("{not json")
+    with pytest.raises(ValueError):
+        af.add_source("https://other.example/rss", "x")
+    assert mine.read_text() == "{not json"
+
+
+def test_category_fetch_merges_newest_first_and_skips_broken_feeds(mine):
+    mine.write_text(json.dumps({"a": "https://other.example/rss", "broken": "https://gone.example/rss"}))
+    items = af.rss(af.MINE, 3)
+    assert len(items) == 3 and all(i.source == "a" for i in items)
+    assert [i.published for i in items] == sorted((i.published for i in items), reverse=True)
+
+
+def test_mcp_text_names_source_when_mixed():
+    import server
+    text = server.as_text([af.Item(source="a", title="A", url="https://a"), af.Item(source="b", title="B", url="https://b")])
+    assert text.splitlines() == ["- A | https://a | a", "- B | https://b | b"]

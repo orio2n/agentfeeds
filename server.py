@@ -14,7 +14,8 @@ ARTICLE_CHARS = 12_000
 mcp = MCPServer(
     "agentfeeds",
     instructions="Build a personal English news feed: list_sources, rss, hackernews, github_trending, arxiv "
-                 "return news items; article fetches full text. Sites that opt out of bots are refused.",
+                 "return news items; article fetches full text; add_source/remove_source manage the user's own "
+                 "feeds (rss 'my-sources' reads them all). Sites that opt out of bots are refused.",
 )
 
 
@@ -24,11 +25,14 @@ def as_text(result) -> str:
         text = result.text[:ARTICLE_CHARS] + ("\n[truncated]" if len(result.text) > ARTICLE_CHARS else "")
         meta = " · ".join(filter(None, [result.site, result.author, result.published]))
         return f"{result.title}\n{meta}\n{result.url}\n\n{text}"
+    if isinstance(result, str):
+        return result
     if isinstance(result, dict):
-        return "\n".join(f"{category}: {', '.join(names)}" for category, names in result.items())
+        return "\n".join(f"{category}: {', '.join(names) or '(none yet)'}" for category, names in result.items())
     if not result:
         return "no items"
-    lines = [f"source: {result[0].source}"]
+    mixed = len({i.source for i in result}) > 1  # a category fetch: name the source on each line
+    lines = [] if mixed else [f"source: {result[0].source}"]
     for i in result:
         meta = [
             i.published and f"{i.published:%Y-%m-%d %H:%M}",
@@ -36,7 +40,7 @@ def as_text(result) -> str:
             i.author and f"by {i.author}",
             i.comments_url and not i.comments_url.startswith(i.url) and f"discuss {i.comments_url}",
         ]
-        lines.append(" | ".join([f"- {i.title}", i.url, *filter(None, meta)]))
+        lines.append(" | ".join([f"- {i.title}", i.url, *filter(None, [mixed and i.source, *meta])]))
         if i.summary:
             lines.append("  " + shorten(i.summary, SUMMARY_CHARS, placeholder=" …"))
     return "\n".join(lines)
@@ -54,7 +58,8 @@ def as_tool(fn):
     return wrapper
 
 
-for tool in (af.list_sources, af.rss, af.hackernews, af.github_trending, af.arxiv, af.article):
+for tool in (af.list_sources, af.rss, af.hackernews, af.github_trending, af.arxiv, af.article,
+             af.add_source, af.remove_source):
     mcp.add_tool(as_tool(tool), structured_output=False)
 
 if __name__ == "__main__":

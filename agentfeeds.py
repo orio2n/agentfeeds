@@ -1,7 +1,11 @@
 """Typed news extractors for agents. Every fetch honours robots.txt and Content-Signal ai-input=no."""
 import json
+import os
+import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.error import HTTPError
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit, urljoin
@@ -98,6 +102,8 @@ SOURCES = {
     },
 }
 FEEDS = {name: url for group in SOURCES.values() for name, url in group.items()}
+MINE = "my-sources"  # category holding the feeds the user added
+USER_SOURCES = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "agentfeeds" / "sources.json"
 
 
 # ---------- fetching ----------
@@ -207,15 +213,87 @@ def parse_hn(data: bytes) -> list[Item]:
 
 # ---------- the 5 extractors (+ source listing) ----------
 
+def _user_sources() -> dict[str, str]:
+    # A corrupt file raises instead of reading as empty, so add_source never overwrites the user's list.
+    return json.loads(USER_SOURCES.read_text()) if USER_SOURCES.exists() else {}
+
+
+def _save_user_sources(sources: dict[str, str]) -> None:
+    USER_SOURCES.parent.mkdir(parents=True, exist_ok=True)
+    tmp = USER_SOURCES.with_suffix(".tmp")
+    tmp.write_text(json.dumps(sources, indent=2) + "\n")
+    tmp.replace(USER_SOURCES)  # atomic: a crash mid-write cannot truncate the list
+
+
+def _categories() -> dict[str, dict[str, str]]:
+    return {MINE: _user_sources(), **SOURCES}
+
+
+def _fetch_many(feeds: dict[str, str]) -> list[Item]:
+    def one(feed):
+        try:
+            return parse_feed(fetch(feed[1]), feed[0])
+        except (OSError, ValueError):
+            return []  # shortcut: a broken feed is skipped silently here; report per-feed errors if users get confused
+    with ThreadPoolExecutor(8) as pool:
+        items = [item for batch in pool.map(one, feeds.items()) for item in batch]
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    return sorted(items, key=lambda i: i.published or oldest, reverse=True)
+
+
 def list_sources() -> dict[str, list[str]]:
-    """Names of the curated English feeds usable with `rss`, by category."""
-    return {category: list(feeds) for category, feeds in SOURCES.items()}
+    """Feed names usable with `rss`, by category. `my-sources` holds the user's own feeds."""
+    return {category: list(feeds) for category, feeds in _categories().items()}
 
 
 def rss(source: str, limit: int = 10) -> list[Item]:
-    """Latest items of a news feed or blog. `source` is a name from list_sources or any RSS/Atom URL."""
-    url = FEEDS.get(source, source)
+    """Latest items of a feed. `source` is a feed name, a category name (all its feeds, newest first, e.g.
+    'my-sources' or 'security'), or any RSS/Atom URL."""
+    categories = _categories()
+    if source in categories:
+        return _fetch_many(categories[source])[:limit]
+    url = {**FEEDS, **categories[MINE]}.get(source, source)
     return parse_feed(fetch(url), source)[:limit]
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40]
+
+
+def add_source(url: str, name: str = "") -> str:
+    """Save a feed to the user's own sources (category my-sources). `url` is a feed, or a blog/site page that
+    links to its feed. `name` defaults to the feed's title."""
+    data = fetch(url)
+    feed = feedparser.parse(data)
+    if not feed.entries:  # a web page: follow its <link rel="alternate"> to the feed
+        links = lxml.html.fromstring(data or b"<html></html>").xpath(
+            "//link[@rel='alternate'][contains(@type,'rss') or contains(@type,'atom')]/@href")
+        if not links:
+            raise ValueError(f"no RSS/Atom feed found at {url}")
+        url = urljoin(url, links[0])
+        feed = feedparser.parse(fetch(url))
+        if not feed.entries:
+            raise ValueError(f"{url} is not a feed with items")
+    name = _slug(name or feed.feed.get("title") or urlsplit(url).netloc)
+    if not name:
+        raise ValueError("give the source a name made of letters or digits")
+    sources = _user_sources()
+    if url in sources.values():
+        raise ValueError(f"already saved as {next(n for n, u in sources.items() if u == url)!r}")
+    if name in sources or name in FEEDS or name in SOURCES or name == MINE:
+        raise ValueError(f"the name {name!r} is taken, pick another")
+    _save_user_sources({**sources, name: url})
+    return f"added {name}: {url} ({len(feed.entries)} items now)"
+
+
+def remove_source(name: str) -> str:
+    """Remove a feed from the user's own sources."""
+    sources = _user_sources()
+    if name not in sources:
+        raise ValueError(f"{name!r} is not one of your sources: {', '.join(sources) or 'you have none'}")
+    del sources[name]
+    _save_user_sources(sources)
+    return f"removed {name}"
 
 
 def hackernews(feed: Literal["front_page", "newest"] = "front_page", query: str = "", limit: int = 10) -> list[Item]:
